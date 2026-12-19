@@ -141,12 +141,20 @@ s2.dtr = False; s2.rts = False                    # 立刻释放复位
   ~0.7V（低），复位必进 download（strap 寄存器 `GPIO_STRAP_REG` bit0=0 可验证）。
   本例 BLK 改接 **GPIO6**。
 
-## 四、上电预期现象
+## 四、当前固件：桌面时钟 + 天气站（2026-12-19 起）
 
-1. 白→黑→红→绿→蓝 各 0.4s（验证背光/反显/色序）
-2. 蓝黑交替 20 帧测速，串口打印整屏填充耗时（40MHz 理论约 27ms/帧）
-3. 测试图四个方向各停 2s：**白色边框四边必须完整**（验证 240×280 的 GRAM 偏移）
-4. 竖屏常驻：彩条 + 标题 + 几何图形 + 每 0.5s 递增的计数器
+- WiFi STA（凭据在 `main/wifi_creds.h`，**本地文件不入库**；克隆后复制
+  `main/wifi_creds.h.example` 为 `wifi_creds.h` 填自己的 SSID/密码）
+- SNTP 对时 `ntp.aliyun.com`，时区 CST-8；日期星期行 + 大数字 HH:MM（秒点闪烁、秒进度条）
+- 天气：Open-Meteo 免费 API（无 key，HTTPS + 证书束），济南坐标，10 分钟刷新；
+  显示天气现象 / 风速 / 湿度 / 大温度 / 体感
+- 状态栏：WiFi RSSI + IP；断线自动重连
+
+上电预期：黑底 → "desk clock booting" → WiFi 连上后状态栏出 IP → NTP 同步后日期/大时钟出现
+→ 天气行与橙色大温度出现（首次约 10~40s）。
+
+点亮验证版 demo（色轮/填充测速/四向旋转/计数器）在 git 历史 **commit 28e47a2**，
+`git show 28e47a2:main/main.c` 可取回；硬件 SPI 40MHz 整屏填充实测 27.8ms/帧≈35fps。
 
 ## 五、常见问题
 

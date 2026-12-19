@@ -11,3 +11,6 @@ tools/keepalive_log.txt
 # 编辑器
 .vscode/
 .idea/
+
+# WiFi 凭据（本地保留，模板见 main/wifi_creds.h.example）
+main/wifi_creds.h
