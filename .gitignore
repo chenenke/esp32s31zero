@@ -1,0 +1,13 @@
+# 构建产物
+build/
+sdkconfig.old
+managed_components/
+dependencies.lock
+
+# 运行日志
+*.log
+tools/keepalive_log.txt
+
+# 编辑器
+.vscode/
+.idea/
