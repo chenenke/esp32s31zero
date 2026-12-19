@@ -1,13 +1,29 @@
-# ESP32-S31-Zero + 1.69寸 ST7789V3 TFT 点屏项目
+# ESP32-S31-Zero + 1.69" ST7789V3 TFT: bring-up notes, SPI driver & desk clock/weather
+
+**English summary** — Working ESP-IDF project for the Waveshare ESP32-S31-Zero (ESP32-S31,
+RISC-V dual-core 320 MHz, a *preview* target in ESP-IDF v6.1) driving a 1.69" 240x280
+ST7789V3 IPS TFT over 4-wire SPI. Includes: a reusable `st7789` component (fixes two bugs
+in the vendor example: MADCTL written before soft-reset, and missing landscape GRAM
+offset), a desk clock + weather station app (WiFi + SNTP + Open-Meteo, no API key),
+and hard-won S31 bring-up notes: esptool's RTS "hard reset" is a no-op on S31 (the chip
+stays in download mode); reset is triggered by a DTR falling edge with RTS selecting
+download vs app; GPIO0 is a boot strapping pin and must not drive the panel backlight.
+Verified on real hardware at SPI 40 MHz (~35 fps full-screen fill). Pinned to ESP-IDF
+v6.1.1. Chinese sections below cover wiring, soldering and troubleshooting. MIT license.
+
+---
+
+# ESP32-S31-Zero + 1.69寸 ST7789V3 TFT 点屏项目（中文）
 
 微雪 **ESP32-S31-Zero**（ESP32-S31，RISC-V 双核 320MHz）驱动 **1.69寸 IPS TFT 模块**
 （8 针蓝板，ST7789V3，240×280，4 线 SPI）。
 
-- 驱动组件：`components/st7789`（初始化序列移植自厂家 STM32 例程 `tftlcd.c` 的 TFT==169 分支）
-- Demo：`main/main.c`（纯色轮播 → 填充测速 → 四方向旋转 → 常驻计数器）
-- 技术调研细节见 `docs/技术调研.md`
-- **状态**：2026-12-18 已在 IDF v6.1.1 下编译通过，固件 `build/esp32s31zero_st7789.bin`
-  约 230KB（app 分区占用 22%），待实机接线烧录验证。
+- 驱动组件：`components/st7789`（初始化序列移植自厂家 STM32 例程 `tftlcd.c` 的 TFT==169 分支，并修正其中两处 bug）
+- 当前固件：`main/main.c` 桌面时钟+天气站（WiFi/SNTP/Open-Meteo）；
+  点屏验证 demo（色轮/测速/旋转/计数器）见 git 历史 commit `28e47a2`
+- 技术调研细节见 `docs/技术调研.md`（含实机 bring-up 记录）
+- **状态**：2026-12-19 实机验证通过——硬件 SPI 40MHz 整屏填充 27.8ms/帧（≈35fps），
+  WiFi/NTP/天气全链路通；天气版固件约 1.1MB（自定义 3MB 分区）。
 
 ## 一、接线（8 根线）
 
@@ -86,22 +102,22 @@
 
 ## 二、开发环境（本机已就绪）
 
-- ESP-IDF **v6.1.1**：`C:\esp\v6.1.1\esp-idf`（esp32s31 是 **preview 目标**，必须 v6.1+）
-- Python 环境：`C:\Users\chenenke\.espressif\python_env\idf6.1_py3.11_env`
+- ESP-IDF **v6.1.1**（esp32s31 是 **preview 目标**，必须 v6.1+）；安装路径自定义，下文记作 `<IDF_PATH>`
+- Python 环境：IDF 安装器自带的 python（通常在 `%USERPROFILE%\.espressif\python_env\` 下）
 
-本机 `python` 命令是 Windows 商店空壳别名，直接跑 `export.ps1` 会失败；
-激活后直接敲 `idf.py` 也会踩同一个坑（包装函数仍调空壳 python）。
-**每个新终端先执行下面两行，之后用 `& $py ...idf.py` 的方式调用**：
+Windows 上 `python` 可能是商店空壳别名，直接跑 `export.ps1` 会失败；
+激活后直接敲 `idf.py` 也可能踩同一个坑（包装函数仍调空壳 python）。
+**每个新终端先执行下面两行（替换为你的实际路径），之后用 `& $py ...idf.py` 的方式调用**：
 
 ```powershell
-$py = 'C:\Users\chenenke\.espressif\python_env\idf6.1_py3.11_env\Scripts\python.exe'
-. (& $py 'C:\esp\v6.1.1\esp-idf\tools\activate.py' --export)
+$py = '<python_env>\Scripts\python.exe'
+. (& $py '<IDF_PATH>\tools\activate.py' --export)
 ```
 
 ## 三、编译 / 烧录 / 监视
 
 ```powershell
-cd D:\hardware\esp32s31zero
+cd <仓库根目录>
 # 目标已设为 esp32s31；换 IDF 版本后才需重跑：
 # & $py "$env:IDF_PATH\tools\idf.py" --preview set-target esp32s31
 & $py "$env:IDF_PATH\tools\idf.py" build
@@ -174,6 +190,17 @@ s2.dtr = False; s2.rts = False                    # 立刻释放复位
 ## 六、资料来源
 
 - 开发板：https://docs.waveshare.net/ESP32-S31-Zero/ （含 ESP-IDF 开发、引脚定义）
-- 屏原理图：`D:\BaiduDownloads\1.69寸TFT\模块-8针蓝板模块\原理图.png`
+- 屏原理图/产品图/厂家例程/手册：屏模块资料包（本地留存，未入库）：
+  `原理图.png`、`产品正反图.png`、`40-tft_1_69_1\APP\tftlcd\tftlcd.c`、`ST7789V.pdf`
 - 屏驱动例程：`...\模块-8针蓝板模块\40-tft_1_69_1\APP\tftlcd\tftlcd.c`（TFT==169 分支）
 - ST7789 手册：`...\模块-8针蓝板模块\ST7789V.pdf`
+
+## 七、出处与许可
+
+- 初始化序列与 ASCII 字模提取自屏模块厂家例程（`tftlcd.c` 的 TFT==169 分支、`lcdfont.h`），
+  特此致谢；本仓库对其做了 bug 修正与 ESP-IDF 移植。
+- 模块电气分析依据厂家原理图（REV1.0）；开发板引脚/strapping 依据微雪官方 Wiki（见上节链接）。
+- 时钟+天气应用移植自作者自有的 S3-Nano 参考工程（本地留存，未入库）。
+- 许可证：**MIT**（见 `LICENSE`）。ESP32-S31 为 preview 目标，SDK API 可能随版本变化，
+  本项目钉住 ESP-IDF v6.1.1；按现状提供，不作任何担保。
+- WiFi 凭据不入库：复制 `main/wifi_creds.h.example` 为 `main/wifi_creds.h` 自行填写。
